@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Triangular Peg Game</title>
+    <style>
+
+        body { font-family: sans-serif; text-align: center; background: #f8f8f8; }
+        #board { display: inline-block; margin-top: 40px; }
+        .row { display: flex; justify-content: center; }
+        .peg {
+            width: 40px; height: 40px; margin: 5px;
+            border-radius: 50%; background: #3498db;
+            border: 2px solid #2980b9; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: white;
+            transition: background 0.2s;
+        }
+        .empty { background: #ecf0f1; border: 2px dashed #bdc3c7; color: #bdc3c7; cursor: pointer; }
+        .selected { background: #e67e22 !important; }
+    </style>
+</head>
+<body>
+    <h1>Triangular Peg Game</h1>
+    <div id="board"></div>
+    <p id="message"></p>
+    <button onclick="resetGame()">Reset</button>
+    <script>
+        // Board size (number of rows)
+        const SIZE = 5;
+        let board = [];
+        let selected = null;
+
+        function createBoard() {
+            board = [];
+            for (let r = 0; r < SIZE; r++) {
+                let row = [];
+                for (let c = 0; c <= r; c++) {
+                    row.push(1); // 1 = peg, 0 = empty
+                }
+                board.push(row);
+            }
+            // Empty the top peg
+            board[0][0] = 0;
+        }
+
+        function renderBoard() {
+            const boardDiv = document.getElementById('board');
+            boardDiv.innerHTML = '';
+            for (let r = 0; r < SIZE; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'row';
+                for (let c = 0; c <= r; c++) {
+                    const pegDiv = document.createElement('div');
+                    pegDiv.className = 'peg' + (board[r][c] === 0 ? ' empty' : '');
+                    if (selected && selected[0] === r && selected[1] === c) {
+                        pegDiv.classList.add('selected');
+                    }
+                    pegDiv.onclick = () => handleClick(r, c);
+                    pegDiv.textContent = board[r][c] ? '●' : '';
+                    rowDiv.appendChild(pegDiv);
+                }
+                boardDiv.appendChild(rowDiv);
+            }
+        }
+
+        // Directions: [dr, dc]
+        const directions = [
+            [-2, 0], [2, 0], // vertical
+            [-2, -2], [2, 2], // left diagonal
+            [-2, 2], [2, -2]  // right diagonal
+        ];
+
+        function isValidMove(r1, c1, r2, c2) {
+            if (r2 < 0 || c2 < 0 || r2 >= SIZE || c2 > r2) return false;
+            if (board[r2][c2] !== 0) return false;
+            let dr = (r2 - r1) / 2, dc = (c2 - c1) / 2;
+            let rm = r1 + dr, cm = c1 + dc;
+            if (board[rm][cm] !== 1) return false;
+            return true;
+        }
+
+        function handleClick(r, c) {
+            if (board[r][c] === 1) {
+                if (selected && selected[0] === r && selected[1] === c) {
+                    selected = null;
+                } else {
+                    selected = [r, c];
+                }
+            } else if (selected) {
+                let [sr, sc] = selected;
+                if (isValidMove(sr, sc, r, c)) {
+                    let dr = (r - sr) / 2, dc = (c - sc) / 2;
+                    board[sr][sc] = 0;
+                    board[sr + dr][sc + dc] = 0;
+                    board[r][c] = 1;
+                    selected = null;
+                    checkGameOver();
+                }
+            }
+            renderBoard();
+        }
+
+        function checkGameOver() {
+            let moves = 0, pegs = 0;
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c <= r; c++) {
+                    if (board[r][c] === 1) {
+                        pegs++;
+                        for (let [dr, dc] of directions) {
+                            let nr = r + dr, nc = c + dc;
+                            if (isValidMove(r, c, nr, nc)) moves++;
+                        }
+                    }
+                }
+            }
+            const msg = document.getElementById('message');
+            if (moves === 0) {
+                msg.textContent = `Game Over! Pegs left: ${pegs}`;
+            } else {
+                msg.textContent = '';
+            }
+        }
+
+        function resetGame() {
+            selected = null;
+            createBoard();
+            renderBoard();
+            document.getElementById('message').textContent = '';
+        }
+
+        // Initialize
+        resetGame();
+    </script>
+</body>
+</html>
